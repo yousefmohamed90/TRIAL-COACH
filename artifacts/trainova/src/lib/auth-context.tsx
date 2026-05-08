@@ -14,7 +14,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { data: user, isLoading, error } = useGetMe({
     query: {
       retry: false,
-      queryKey: ["auth", "me"],
+      queryKey: getGetMeQueryKey(),
     }
   });
 
