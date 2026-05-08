@@ -1,0 +1,214 @@
+Build a modern full-stack SaaS web application called "Trainova".
+
+Trainova is a platform for fitness coaches, gym trainers, and nutrition coaches to manage clients, workout plans, meal plans, subscriptions, and progress tracking in one professional dashboard.
+
+========================
+SEO & META REQUIREMENTS
+========================
+
+Create strong SEO optimization for all pages.
+
+Add:
+- Dynamic metadata
+- SEO-friendly page titles
+- Meta descriptions
+- Keywords
+- Open Graph tags
+- Twitter meta tags
+- Canonical URLs
+
+Use strong searchable keywords related to:
+- fitness coaching platform
+- gym management software
+- nutrition coach dashboard
+- workout planner
+- personal trainer software
+- fitness SaaS
+- meal plan management
+- online coaching system
+- gym client management
+- trainer dashboard
+
+Homepage SEO title:
+"Trainova - Fitness & Nutrition Coaching Platform"
+
+Homepage meta description:
+"Trainova is a modern fitness and nutrition coaching platform for personal trainers, gym coaches, and nutrition experts to manage clients, workout plans, meal plans, subscriptions, and progress tracking in one dashboard."
+
+Generate SEO keywords array and metadata configuration for Next.js App Router.
+
+Also:
+- Optimize semantic HTML structure
+- Add proper heading hierarchy
+- Add sitemap generation
+- Add robots.txt
+- Add structured metadata
+- Optimize performance and accessibility
+- Use clean URLs
+- Add favicon support
+
+========================
+TECH STACK
+========================
+
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+- PostgreSQL
+- Prisma ORM
+- Responsive mobile-first design
+- Dark/light mode
+- Modern SaaS UI
+
+========================
+MAIN FEATURES
+========================
+
+- Coach dashboard
+- Client management
+- Workout plans
+- Nutrition meal plans
+- Progress tracking
+- Daily check-ins
+- Subscription tracking
+- Analytics charts
+- Mobile responsive design
+
+========================
+AUTHENTICATION
+========================
+
+Implement:
+- Email/password authentication
+- Role-based access
+- Coach account
+- Client account
+- Protected routes
+
+========================
+COACH DASHBOARD
+========================
+
+Sidebar:
+- Dashboard
+- Clients
+- Workout Plans
+- Nutrition Plans
+- Check-ins
+- Analytics
+- Subscriptions
+- Settings
+
+Dashboard widgets:
+- Total clients
+- Active subscriptions
+- Revenue
+- Progress tracking
+- Calories tracking
+- Nutrition compliance
+
+========================
+CLIENT FEATURES
+========================
+
+Client profiles contain:
+- Weight
+- Height
+- Goals
+- Progress photos
+- Workout history
+- Meal plans
+- Subscription status
+- Notes
+
+========================
+WORKOUT SYSTEM
+========================
+
+Workout plans include:
+- Exercises
+- Sets
+- Reps
+- Rest time
+- Notes
+
+========================
+NUTRITION SYSTEM
+========================
+
+Meal plans include:
+- Breakfast
+- Lunch
+- Dinner
+- Snacks
+- Calories
+- Protein
+- Carbs
+- Fat
+- Water tracking
+
+========================
+ANALYTICS
+========================
+
+Create charts for:
+- Weight progress
+- Calories intake
+- Workout completion
+- Client activity
+- Nutrition tracking
+
+========================
+UI/UX
+========================
+
+Design should look like a premium startup SaaS.
+
+Use:
+- Modern dashboard layout
+- Smooth animations
+- Rounded cards
+- Soft shadows
+- Responsive mobile UI
+- Premium typography
+- Clean spacing
+- Reusable components
+
+========================
+DATABASE
+========================
+
+Create Prisma schema for:
+- User
+- Client
+- WorkoutPlan
+- Exercise
+- MealPlan
+- Meal
+- CheckIn
+- Subscription
+
+========================
+IMPORTANT
+========================
+
+Code should be:
+- Clean
+- Scalable
+- Modular
+- Production-ready
+- Easy to edit later
+
+Generate:
+- Folder structure
+- Components
+- Database schema
+- API routes
+- Example data
+- Responsive pages
+- Modern UI
+- SEO configuration
+- Metadata setup
+- robots.txt
+- sitemap.xml
