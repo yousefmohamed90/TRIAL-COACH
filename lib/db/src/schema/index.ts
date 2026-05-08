@@ -4,3 +4,4 @@ export * from "./workout-plans";
 export * from "./meal-plans";
 export * from "./checkins";
 export * from "./subscriptions";
+export * from "./subscription-requests";

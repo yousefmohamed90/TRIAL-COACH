@@ -19,7 +19,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    if (!isLoading && !user && location !== "/login" && location !== "/register") {
+    const publicPaths = ["/login", "/register", "/subscribe"];
+    if (!isLoading && !user && !publicPaths.includes(location)) {
       setLocation("/login");
     }
   }, [user, isLoading, location, setLocation]);

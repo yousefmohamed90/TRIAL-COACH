@@ -5,7 +5,6 @@ import {
   Users, 
   Dumbbell, 
   Utensils, 
-  ClipboardCheck, 
   CreditCard, 
   LineChart, 
   Settings,
@@ -18,7 +17,6 @@ const NAV_ITEMS = [
   { href: "/clients", label: "Clients", icon: Users },
   { href: "/workout-plans", label: "Workouts", icon: Dumbbell },
   { href: "/nutrition", label: "Nutrition", icon: Utensils },
-  { href: "/checkins", label: "Check-ins", icon: ClipboardCheck },
   { href: "/subscriptions", label: "Subscriptions", icon: CreditCard },
   { href: "/analytics", label: "Analytics", icon: LineChart },
 ];

@@ -6,6 +6,7 @@ import workoutPlansRouter from "./workout-plans";
 import mealPlansRouter from "./meal-plans";
 import checkinsRouter from "./checkins";
 import subscriptionsRouter from "./subscriptions";
+import subscriptionRequestsRouter from "./subscription-requests";
 import dashboardRouter from "./dashboard";
 
 const router: IRouter = Router();
@@ -17,6 +18,7 @@ router.use(workoutPlansRouter);
 router.use(mealPlansRouter);
 router.use(checkinsRouter);
 router.use(subscriptionsRouter);
+router.use(subscriptionRequestsRouter);
 router.use(dashboardRouter);
 
 export default router;

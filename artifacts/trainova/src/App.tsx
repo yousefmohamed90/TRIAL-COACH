@@ -8,6 +8,7 @@ import { AppLayout } from "@/components/layout";
 
 import Login from "@/pages/login";
 import Register from "@/pages/register";
+import Subscribe from "@/pages/subscribe";
 import Dashboard from "@/pages/dashboard";
 import Clients from "@/pages/clients";
 import ClientDetail from "@/pages/client-detail";
@@ -57,6 +58,7 @@ function Router() {
     <Switch>
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/subscribe" component={Subscribe} />
       <Route component={ProtectedRoutes} />
     </Switch>
   );
