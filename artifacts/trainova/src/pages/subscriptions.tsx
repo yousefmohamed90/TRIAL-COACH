@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useListSubscriptions, useCreateSubscription, useUpdateSubscription, useDeleteSubscription, getListSubscriptionsQueryKey, useListClients } from "@workspace/api-client-react";
+import { useListSubscriptions, useUpdateSubscription, useDeleteSubscription, getListSubscriptionsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,14 +14,13 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, CreditCard, Trash2, Check, X, Clock, Zap, Pencil } from "lucide-react";
+import { Plus, CreditCard, Trash2, Check, X, Clock, Pencil } from "lucide-react";
 import { format } from "date-fns";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 type CoachPlan = {
   id: number; coachId: number; name: string; description?: string | null;
-  durationMonths: number; price: number; currency: string;
-  polarProductId?: string | null; isActive: boolean; createdAt: string;
+  durationMonths: number; price: number; currency: string; isActive: boolean; createdAt: string;
 };
 
 type SubRequest = {
@@ -68,22 +67,13 @@ const paymentMap: Record<string, string> = {
   bank_transfer: "Bank Transfer", card: "Card", cash: "Cash", paypal: "PayPal", crypto: "Crypto",
 };
 
-// ── Schemas ────────────────────────────────────────────────────────────────
-const createSubSchema = z.object({
-  clientId: z.coerce.number().min(1, "Client required"),
-  plan: z.string().min(1, "Plan required"),
-  priceMonthly: z.coerce.number().min(0),
-  status: z.string().default("active"),
-  startDate: z.string().min(1),
-});
-
+// ── Plan schema ────────────────────────────────────────────────────────────
 const planSchema = z.object({
   name: z.string().min(1, "Name required"),
   description: z.string().optional(),
   durationMonths: z.coerce.number().min(1, "Duration required"),
   price: z.coerce.number().min(0, "Price required"),
   currency: z.string().default("USD"),
-  polarProductId: z.string().optional(),
 });
 
 // ── Plan Form Dialog ───────────────────────────────────────────────────────
@@ -95,8 +85,8 @@ function PlanDialog({ existing, onSaved }: { existing?: CoachPlan | null; onSave
   const form = useForm<z.infer<typeof planSchema>>({
     resolver: zodResolver(planSchema),
     defaultValues: existing
-      ? { name: existing.name, description: existing.description ?? "", durationMonths: existing.durationMonths, price: existing.price, currency: existing.currency, polarProductId: existing.polarProductId ?? "" }
-      : { name: "", description: "", durationMonths: 1, price: 0, currency: "USD", polarProductId: "" },
+      ? { name: existing.name, description: existing.description ?? "", durationMonths: existing.durationMonths, price: existing.price, currency: existing.currency }
+      : { name: "", description: "", durationMonths: 1, price: 0, currency: "USD" },
   });
 
   async function onSubmit(values: z.infer<typeof planSchema>) {
@@ -145,7 +135,6 @@ function PlanDialog({ existing, onSaved }: { existing?: CoachPlan | null; onSave
                       <SelectItem value="1">1 Month</SelectItem>
                       <SelectItem value="3">3 Months</SelectItem>
                       <SelectItem value="12">1 Year</SelectItem>
-                      <SelectItem value="custom">Custom</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -177,20 +166,11 @@ function PlanDialog({ existing, onSaved }: { existing?: CoachPlan | null; onSave
               )} />
               <FormField control={form.control} name="durationMonths" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs uppercase tracking-wider">Months (if custom)</FormLabel>
+                  <FormLabel className="text-xs uppercase tracking-wider">Custom Months</FormLabel>
                   <FormControl><Input type="number" min="1" placeholder="e.g. 6" {...field} /></FormControl>
                 </FormItem>
               )} />
             </div>
-            <FormField control={form.control} name="polarProductId" render={({ field }) => (
-              <FormItem>
-                <FormLabel className="text-xs uppercase tracking-wider flex items-center gap-1">
-                  <Zap className="h-3 w-3 text-primary" />Polar Product ID
-                </FormLabel>
-                <FormControl><Input placeholder="prod_xxxx (from polar.sh)" {...field} /></FormControl>
-                <p className="text-xs text-muted-foreground">Paste the product ID from your Polar dashboard to enable payments</p>
-              </FormItem>
-            )} />
             <Button type="submit" className="w-full" disabled={saving}>
               {saving ? "Saving..." : (existing ? "Save Changes" : "Create Plan")}
             </Button>
@@ -202,45 +182,14 @@ function PlanDialog({ existing, onSaved }: { existing?: CoachPlan | null; onSave
 }
 
 // ── Main Page ──────────────────────────────────────────────────────────────
-const createSubSchemaDefault = z.object({
-  clientId: z.coerce.number().min(1, "Client required"),
-  plan: z.string().min(1, "Plan required"),
-  priceMonthly: z.coerce.number().min(0),
-  status: z.string().default("active"),
-  startDate: z.string().min(1),
-});
-
 export default function Subscriptions() {
-  const [subOpen, setSubOpen] = useState(false);
   const queryClient = useQueryClient();
   const { data: subs, isLoading } = useListSubscriptions();
-  const { data: clients } = useListClients();
-  const createSub = useCreateSubscription();
   const updateSub = useUpdateSubscription();
   const deleteSub = useDeleteSubscription();
   const { toast } = useToast();
   const plans = usePlans();
   const requests = useRequests();
-
-  const form = useForm<z.infer<typeof createSubSchemaDefault>>({
-    resolver: zodResolver(createSubSchemaDefault),
-    defaultValues: { plan: "", status: "active", startDate: new Date().toISOString().split("T")[0] },
-  });
-
-  function onSubmit(values: z.infer<typeof createSubSchemaDefault>) {
-    createSub.mutate(
-      { data: { ...values, startDate: new Date(values.startDate).toISOString() } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getListSubscriptionsQueryKey() });
-          setSubOpen(false);
-          form.reset({ plan: "", status: "active", startDate: new Date().toISOString().split("T")[0] });
-          toast({ title: "Subscription created" });
-        },
-        onError: () => toast({ title: "Error", variant: "destructive" }),
-      }
-    );
-  }
 
   async function deletePlan(id: number) {
     await fetch(`/api/plans/${id}`, { method: "DELETE", credentials: "include" });
@@ -272,80 +221,15 @@ export default function Subscriptions() {
     requests.refetch();
   }
 
-  const clientMap = Object.fromEntries((clients ?? []).map(c => [c.id, c.name]));
   const activeSubs = subs?.filter(s => s.status === "active") ?? [];
   const monthlyRevenue = activeSubs.reduce((sum, s) => sum + s.priceMonthly, 0);
   const pendingCount = requests.data.filter(r => r.status === "pending").length;
 
   return (
     <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Subscriptions</h1>
-          <p className="text-sm text-muted-foreground mt-1">{subs?.length ?? 0} active plans</p>
-        </div>
-        <Dialog open={subOpen} onOpenChange={setSubOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm"><Plus className="h-4 w-4 mr-2" />Add Subscription</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>New Subscription</DialogTitle></DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3">
-                <FormField control={form.control} name="clientId" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs uppercase tracking-wider">Client *</FormLabel>
-                    <Select onValueChange={(v) => field.onChange(parseInt(v))} value={field.value ? String(field.value) : ""}>
-                      <FormControl><SelectTrigger><SelectValue placeholder="Select client" /></SelectTrigger></FormControl>
-                      <SelectContent>
-                        {clients?.map(c => <SelectItem key={c.id} value={String(c.id)}>{c.name}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <FormField control={form.control} name="plan" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs uppercase tracking-wider">Plan Name *</FormLabel>
-                    <FormControl><Input placeholder="Premium Coaching" {...field} /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )} />
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField control={form.control} name="priceMonthly" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs uppercase tracking-wider">Monthly Price *</FormLabel>
-                      <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                  <FormField control={form.control} name="status" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs uppercase tracking-wider">Status</FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                        <SelectContent>
-                          <SelectItem value="active">Active</SelectItem>
-                          <SelectItem value="inactive">Inactive</SelectItem>
-                          <SelectItem value="cancelled">Cancelled</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormItem>
-                  )} />
-                </div>
-                <FormField control={form.control} name="startDate" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs uppercase tracking-wider">Start Date</FormLabel>
-                    <FormControl><Input type="date" {...field} /></FormControl>
-                  </FormItem>
-                )} />
-                <Button type="submit" className="w-full" disabled={createSub.isPending}>
-                  {createSub.isPending ? "Creating..." : "Create Subscription"}
-                </Button>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Subscriptions</h1>
+        <p className="text-sm text-muted-foreground mt-1">Manage your plans and client requests</p>
       </div>
 
       {/* Summary cards */}
@@ -368,7 +252,7 @@ export default function Subscriptions() {
         <TabsList>
           <TabsTrigger value="plans">My Plans</TabsTrigger>
           <TabsTrigger value="active">Active Subscriptions</TabsTrigger>
-          <TabsTrigger value="requests" className="relative">
+          <TabsTrigger value="requests">
             Requests
             {pendingCount > 0 && (
               <span className="ml-2 bg-primary text-primary-foreground text-xs w-4 h-4 inline-flex items-center justify-center font-bold">
@@ -381,14 +265,14 @@ export default function Subscriptions() {
         {/* Plans tab */}
         <TabsContent value="plans">
           <div className="flex justify-between items-center mb-3">
-            <p className="text-sm text-muted-foreground">Define the plans clients can purchase</p>
+            <p className="text-sm text-muted-foreground">Define the plans clients see on your signup form</p>
             <PlanDialog onSaved={plans.refetch} />
           </div>
           {plans.loading ? (
             <div className="space-y-2">{[1, 2, 3].map(i => <Skeleton key={i} className="h-16 w-full" />)}</div>
           ) : plans.data.length === 0 ? (
             <Card><CardContent className="py-12 text-center">
-              <Zap className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
+              <CreditCard className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground text-sm">No plans yet</p>
               <p className="text-xs text-muted-foreground mt-1">Create your first plan — clients will see them on your signup form</p>
             </CardContent></Card>
@@ -402,11 +286,6 @@ export default function Subscriptions() {
                       <Badge variant={plan.isActive ? "default" : "outline"} className="text-xs">
                         {plan.isActive ? "Active" : "Inactive"}
                       </Badge>
-                      {plan.polarProductId && (
-                        <Badge variant="outline" className="text-xs text-primary border-primary/40">
-                          <Zap className="h-2.5 w-2.5 mr-1" />Polar
-                        </Badge>
-                      )}
                     </div>
                     {plan.description && <p className="text-xs text-muted-foreground mt-0.5">{plan.description}</p>}
                     <p className="text-xs text-muted-foreground mt-1">
@@ -435,7 +314,7 @@ export default function Subscriptions() {
           ) : subs?.length === 0 ? (
             <Card><CardContent className="py-12 text-center">
               <CreditCard className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground text-sm">No subscriptions yet</p>
+              <p className="text-muted-foreground text-sm">No active subscriptions yet</p>
             </CardContent></Card>
           ) : (
             <div className="divide-y divide-border border border-border">
@@ -444,7 +323,7 @@ export default function Subscriptions() {
                   <div>
                     <p className="font-medium text-sm">{sub.plan}</p>
                     <p className="text-xs text-muted-foreground">
-                      {clientMap[sub.clientId] ?? `Client ${sub.clientId}`} · Since {format(new Date(sub.startDate), "MMM d, yyyy")}
+                      Client {sub.clientId} · Since {format(new Date(sub.startDate), "MMM d, yyyy")}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
@@ -487,7 +366,7 @@ export default function Subscriptions() {
             <Card><CardContent className="py-12 text-center">
               <Clock className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
               <p className="text-muted-foreground text-sm">No subscription requests yet</p>
-              <p className="text-xs text-muted-foreground mt-1">Share your /subscribe page link with potential clients</p>
+              <p className="text-xs text-muted-foreground mt-1">Share your /subscribe link with potential clients</p>
             </CardContent></Card>
           ) : (
             <div className="divide-y divide-border border border-border">

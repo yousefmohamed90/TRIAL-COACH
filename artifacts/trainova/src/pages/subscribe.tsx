@@ -7,12 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CheckCircle, Zap } from "lucide-react";
+import { CheckCircle } from "lucide-react";
 
 type CoachPlan = {
   id: number; name: string; description?: string | null;
   durationMonths: number; price: number; currency: string;
-  polarProductId?: string | null;
 };
 
 const COUNTRY_CODES = [
@@ -58,7 +57,6 @@ export default function Subscribe() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [redirecting, setRedirecting] = useState(false);
 
   const coachId = 1;
 
@@ -82,31 +80,11 @@ export default function Subscribe() {
     setError(null);
 
     const plan = plans.find(p => String(p.id) === values.planId);
-    const planLabel = plan ? `${plan.name} — ${plan.currency} ${plan.price} / ${durationLabel(plan.durationMonths)}` : values.planId;
+    const planLabel = plan
+      ? `${plan.name} — ${plan.currency} ${plan.price} / ${durationLabel(plan.durationMonths)}`
+      : values.planId;
 
     try {
-      // If plan has Polar product, try creating a checkout
-      if (plan?.polarProductId) {
-        const checkoutRes = await fetch("/api/public/polar-checkout", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            planId: plan.id,
-            coachId,
-            customerEmail: values.email,
-            successUrl: `${window.location.origin}/subscribe?success=1`,
-          }),
-        });
-        if (checkoutRes.ok) {
-          const { checkoutUrl } = await checkoutRes.json();
-          setRedirecting(true);
-          window.location.href = checkoutUrl;
-          return;
-        }
-        // Fall through to regular request if Polar fails
-      }
-
-      // Regular subscription request
       const res = await fetch("/api/public/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -129,17 +107,6 @@ export default function Subscribe() {
     }
   }
 
-  if (redirecting) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="text-center">
-          <Zap className="h-10 w-10 text-primary mx-auto mb-4 animate-pulse" />
-          <p className="text-sm text-muted-foreground">Redirecting to secure payment...</p>
-        </div>
-      </div>
-    );
-  }
-
   if (submitted) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -158,7 +125,6 @@ export default function Subscribe() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-lg">
-        {/* Header */}
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold tracking-tighter text-primary">TRAINOVA</h1>
           <p className="text-muted-foreground mt-1 text-sm uppercase tracking-widest">Start Your Transformation</p>
@@ -169,7 +135,7 @@ export default function Subscribe() {
           <div className="p-8">
             <h2 className="text-xl font-bold mb-1 tracking-tight">Subscribe to Coaching</h2>
             <p className="text-sm text-muted-foreground mb-6">
-              Fill out the form below and the coach will contact you to confirm your plan and get started.
+              Fill out the form and the coach will contact you to confirm your plan and get started.
             </p>
 
             <Form {...form}>
@@ -199,7 +165,6 @@ export default function Subscribe() {
                   </FormItem>
                 )} />
 
-                {/* WhatsApp */}
                 <div>
                   <p className="text-xs uppercase tracking-wider font-semibold mb-2">
                     WhatsApp Number <span className="text-primary">*</span>
@@ -229,7 +194,6 @@ export default function Subscribe() {
                   </div>
                 </div>
 
-                {/* Plan selection */}
                 <FormField control={form.control} name="planId" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs uppercase tracking-wider font-semibold">
@@ -261,35 +225,27 @@ export default function Subscribe() {
                     {selectedPlan?.description && (
                       <p className="text-xs text-muted-foreground mt-1">{selectedPlan.description}</p>
                     )}
-                    {selectedPlan?.polarProductId && (
-                      <p className="text-xs text-primary flex items-center gap-1 mt-1">
-                        <Zap className="h-3 w-3" />Secure online payment via Polar
-                      </p>
-                    )}
                   </FormItem>
                 )} />
 
-                {/* Payment method — only if no Polar */}
-                {(!selectedPlan || !selectedPlan.polarProductId) && (
-                  <FormField control={form.control} name="paymentMethod" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs uppercase tracking-wider font-semibold">
-                        Payment Method <span className="text-primary">*</span>
-                      </FormLabel>
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger className="h-11 bg-background">
-                            <SelectValue placeholder="Select payment method" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {PAYMENT_METHODS.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )} />
-                )}
+                <FormField control={form.control} name="paymentMethod" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs uppercase tracking-wider font-semibold">
+                      Payment Method <span className="text-primary">*</span>
+                    </FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger className="h-11 bg-background">
+                          <SelectValue placeholder="Select payment method" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {PAYMENT_METHODS.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )} />
 
                 <p className="text-xs text-muted-foreground border-l-2 border-primary pl-3 py-1">
                   * After receiving your request, the coach will get in touch to confirm all the details about your current condition and goals.
@@ -300,7 +256,7 @@ export default function Subscribe() {
                 )}
 
                 <Button type="submit" className="w-full h-12 text-base font-semibold tracking-wide" disabled={loading}>
-                  {loading ? "Submitting..." : selectedPlan?.polarProductId ? "Continue to Payment" : "Send Request"}
+                  {loading ? "Submitting..." : "Send Request"}
                 </Button>
               </form>
             </Form>
