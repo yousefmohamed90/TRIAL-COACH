@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -6,7 +6,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CheckCircle, Zap } from "lucide-react";
+
+type CoachPlan = {
+  id: number; name: string; description?: string | null;
+  durationMonths: number; price: number; currency: string;
+  polarProductId?: string | null;
+};
 
 const COUNTRY_CODES = [
   { label: "Saudi Arabia (+966)", value: "+966" },
@@ -21,14 +28,6 @@ const COUNTRY_CODES = [
   { label: "USA (+1)", value: "+1" },
 ];
 
-const PACKAGES = [
-  { label: "Basic Plan — $149/month", value: "Basic Plan|149" },
-  { label: "Premium Coaching — $299/month", value: "Premium Coaching|299" },
-  { label: "Elite Performance — $399/month", value: "Elite Performance|399" },
-  { label: "3-Month Bundle — $749 (save 16%)", value: "3-Month Bundle|749" },
-  { label: "6-Month Bundle — $1,299 (save 27%)", value: "6-Month Bundle|1299" },
-];
-
 const PAYMENT_METHODS = [
   { label: "Bank Transfer", value: "bank_transfer" },
   { label: "Credit / Debit Card", value: "card" },
@@ -37,29 +36,77 @@ const PAYMENT_METHODS = [
   { label: "Crypto", value: "crypto" },
 ];
 
+function durationLabel(months: number) {
+  if (months === 1) return "1 Month";
+  if (months === 3) return "3 Months";
+  if (months === 12) return "1 Year";
+  return `${months} Months`;
+}
+
 const schema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Enter a valid email"),
-  countryCode: z.string().min(1, "Select country"),
+  countryCode: z.string().min(1),
   phone: z.string().min(5, "Enter phone number"),
-  package: z.string().min(1, "Select a package"),
+  planId: z.string().min(1, "Select a plan"),
   paymentMethod: z.string().min(1, "Select payment method"),
 });
 
 export default function Subscribe() {
+  const [plans, setPlans] = useState<CoachPlan[]>([]);
+  const [plansLoading, setPlansLoading] = useState(true);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [redirecting, setRedirecting] = useState(false);
+
+  const coachId = 1;
+
+  useEffect(() => {
+    fetch(`/api/public/plans?coachId=${coachId}`)
+      .then(r => r.json())
+      .then(data => setPlans(Array.isArray(data) ? data : []))
+      .catch(() => setPlans([]))
+      .finally(() => setPlansLoading(false));
+  }, []);
 
   const form = useForm<z.infer<typeof schema>>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", email: "", countryCode: "+966", phone: "", package: "", paymentMethod: "" },
+    defaultValues: { name: "", email: "", countryCode: "+966", phone: "", planId: "", paymentMethod: "" },
   });
+
+  const selectedPlan = plans.find(p => String(p.id) === form.watch("planId"));
 
   async function onSubmit(values: z.infer<typeof schema>) {
     setLoading(true);
     setError(null);
+
+    const plan = plans.find(p => String(p.id) === values.planId);
+    const planLabel = plan ? `${plan.name} — ${plan.currency} ${plan.price} / ${durationLabel(plan.durationMonths)}` : values.planId;
+
     try {
+      // If plan has Polar product, try creating a checkout
+      if (plan?.polarProductId) {
+        const checkoutRes = await fetch("/api/public/polar-checkout", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            planId: plan.id,
+            coachId,
+            customerEmail: values.email,
+            successUrl: `${window.location.origin}/subscribe?success=1`,
+          }),
+        });
+        if (checkoutRes.ok) {
+          const { checkoutUrl } = await checkoutRes.json();
+          setRedirecting(true);
+          window.location.href = checkoutUrl;
+          return;
+        }
+        // Fall through to regular request if Polar fails
+      }
+
+      // Regular subscription request
       const res = await fetch("/api/public/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -68,9 +115,9 @@ export default function Subscribe() {
           email: values.email,
           phone: `${values.countryCode}${values.phone}`,
           countryCode: values.countryCode,
-          package: values.package,
+          package: planLabel,
           paymentMethod: values.paymentMethod,
-          coachId: 1,
+          coachId,
         }),
       });
       if (!res.ok) throw new Error("Submission failed");
@@ -80,6 +127,17 @@ export default function Subscribe() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (redirecting) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <div className="text-center">
+          <Zap className="h-10 w-10 text-primary mx-auto mb-4 animate-pulse" />
+          <p className="text-sm text-muted-foreground">Redirecting to secure payment...</p>
+        </div>
+      </div>
+    );
   }
 
   if (submitted) {
@@ -107,9 +165,7 @@ export default function Subscribe() {
         </div>
 
         <div className="border border-border bg-card">
-          {/* Top accent bar */}
           <div className="h-1 bg-primary w-full" />
-
           <div className="p-8">
             <h2 className="text-xl font-bold mb-1 tracking-tight">Subscribe to Coaching</h2>
             <p className="text-sm text-muted-foreground mb-6">
@@ -119,42 +175,31 @@ export default function Subscribe() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
 
-                {/* Full Name */}
                 <FormField control={form.control} name="name" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs uppercase tracking-wider font-semibold">
                       Full Name <span className="text-primary">*</span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        placeholder="Your full name"
-                        className="h-11 bg-background"
-                        {...field}
-                      />
+                      <Input placeholder="Your full name" className="h-11 bg-background" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
 
-                {/* Email */}
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs uppercase tracking-wider font-semibold">
                       Email <span className="text-primary">*</span>
                     </FormLabel>
                     <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="your@email.com"
-                        className="h-11 bg-background"
-                        {...field}
-                      />
+                      <Input type="email" placeholder="your@email.com" className="h-11 bg-background" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
 
-                {/* WhatsApp Phone */}
+                {/* WhatsApp */}
                 <div>
                   <p className="text-xs uppercase tracking-wider font-semibold mb-2">
                     WhatsApp Number <span className="text-primary">*</span>
@@ -164,14 +209,10 @@ export default function Subscribe() {
                       <FormItem className="w-52 shrink-0">
                         <Select onValueChange={field.onChange} defaultValue={field.value}>
                           <FormControl>
-                            <SelectTrigger className="h-11 bg-background">
-                              <SelectValue />
-                            </SelectTrigger>
+                            <SelectTrigger className="h-11 bg-background"><SelectValue /></SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {COUNTRY_CODES.map(c => (
-                              <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
-                            ))}
+                            {COUNTRY_CODES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
                           </SelectContent>
                         </Select>
                         <FormMessage />
@@ -180,11 +221,7 @@ export default function Subscribe() {
                     <FormField control={form.control} name="phone" render={({ field }) => (
                       <FormItem className="flex-1">
                         <FormControl>
-                          <Input
-                            placeholder="5xxxxxxxx"
-                            className="h-11 bg-background"
-                            {...field}
-                          />
+                          <Input placeholder="5xxxxxxxx" className="h-11 bg-background" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -192,49 +229,67 @@ export default function Subscribe() {
                   </div>
                 </div>
 
-                {/* Package */}
-                <FormField control={form.control} name="package" render={({ field }) => (
+                {/* Plan selection */}
+                <FormField control={form.control} name="planId" render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-xs uppercase tracking-wider font-semibold">
-                      Choose Package <span className="text-primary">*</span>
+                      Choose Plan <span className="text-primary">*</span>
                     </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="h-11 bg-background">
-                          <SelectValue placeholder="Select a coaching package" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {PACKAGES.map(p => (
-                          <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    {plansLoading ? (
+                      <Skeleton className="h-11 w-full" />
+                    ) : plans.length === 0 ? (
+                      <div className="h-11 border border-border flex items-center px-3 text-sm text-muted-foreground">
+                        No plans available yet
+                      </div>
+                    ) : (
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger className="h-11 bg-background">
+                            <SelectValue placeholder="Select a coaching plan" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {plans.map(p => (
+                            <SelectItem key={p.id} value={String(p.id)}>
+                              {p.name} — {p.currency} {p.price.toFixed(0)} / {durationLabel(p.durationMonths)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
                     <FormMessage />
+                    {selectedPlan?.description && (
+                      <p className="text-xs text-muted-foreground mt-1">{selectedPlan.description}</p>
+                    )}
+                    {selectedPlan?.polarProductId && (
+                      <p className="text-xs text-primary flex items-center gap-1 mt-1">
+                        <Zap className="h-3 w-3" />Secure online payment via Polar
+                      </p>
+                    )}
                   </FormItem>
                 )} />
 
-                {/* Payment Method */}
-                <FormField control={form.control} name="paymentMethod" render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-xs uppercase tracking-wider font-semibold">
-                      Payment Method <span className="text-primary">*</span>
-                    </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger className="h-11 bg-background">
-                          <SelectValue placeholder="Select payment method" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {PAYMENT_METHODS.map(p => (
-                          <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )} />
+                {/* Payment method — only if no Polar */}
+                {(!selectedPlan || !selectedPlan.polarProductId) && (
+                  <FormField control={form.control} name="paymentMethod" render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs uppercase tracking-wider font-semibold">
+                        Payment Method <span className="text-primary">*</span>
+                      </FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger className="h-11 bg-background">
+                            <SelectValue placeholder="Select payment method" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {PAYMENT_METHODS.map(p => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )} />
+                )}
 
                 <p className="text-xs text-muted-foreground border-l-2 border-primary pl-3 py-1">
                   * After receiving your request, the coach will get in touch to confirm all the details about your current condition and goals.
@@ -244,12 +299,8 @@ export default function Subscribe() {
                   <p className="text-sm text-destructive bg-destructive/10 px-3 py-2">{error}</p>
                 )}
 
-                <Button
-                  type="submit"
-                  className="w-full h-12 text-base font-semibold tracking-wide"
-                  disabled={loading}
-                >
-                  {loading ? "Submitting..." : "Send Request"}
+                <Button type="submit" className="w-full h-12 text-base font-semibold tracking-wide" disabled={loading}>
+                  {loading ? "Submitting..." : selectedPlan?.polarProductId ? "Continue to Payment" : "Send Request"}
                 </Button>
               </form>
             </Form>

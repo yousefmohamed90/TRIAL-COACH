@@ -18,7 +18,6 @@ import Nutrition from "@/pages/nutrition";
 import NutritionDetail from "@/pages/nutrition-detail";
 import Checkins from "@/pages/checkins";
 import Subscriptions from "@/pages/subscriptions";
-import Analytics from "@/pages/analytics";
 import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
 
@@ -44,7 +43,6 @@ function ProtectedRoutes() {
         <Route path="/nutrition" component={Nutrition} />
         <Route path="/checkins" component={Checkins} />
         <Route path="/subscriptions" component={Subscriptions} />
-        <Route path="/analytics" component={Analytics} />
         <Route path="/settings" component={Settings} />
         <Route path="/" component={Dashboard} />
         <Route component={NotFound} />

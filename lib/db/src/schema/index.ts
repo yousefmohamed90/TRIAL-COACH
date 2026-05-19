@@ -5,3 +5,4 @@ export * from "./meal-plans";
 export * from "./checkins";
 export * from "./subscriptions";
 export * from "./subscription-requests";
+export * from "./coach-plans";

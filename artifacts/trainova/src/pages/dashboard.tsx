@@ -1,14 +1,11 @@
-import { useGetDashboardStats, useGetRecentActivity, useGetWeightProgress, useGetCheckinTrend } from "@workspace/api-client-react";
+import { useGetDashboardStats, useGetWeightProgress, useGetCheckinTrend } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import { Users, CreditCard, DollarSign, ClipboardCheck, Dumbbell, Utensils, TrendingUp } from "lucide-react";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { format } from "date-fns";
 
 export default function Dashboard() {
   const { data: stats, isLoading: statsLoading } = useGetDashboardStats();
-  const { data: activity, isLoading: activityLoading } = useGetRecentActivity();
   const { data: weightData } = useGetWeightProgress({});
   const { data: trendData } = useGetCheckinTrend();
 
@@ -33,7 +30,7 @@ export default function Dashboard() {
         {statsCards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.label} data-testid={`card-stat-${card.label.toLowerCase().replace(/ /g, "-")}`}>
+            <Card key={card.label}>
               <CardContent className="p-4">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider">{card.label}</p>
@@ -115,39 +112,6 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Recent Activity */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm uppercase tracking-wider font-medium text-muted-foreground">Recent Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {activityLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map(i => <Skeleton key={i} className="h-10 w-full" />)}
-            </div>
-          ) : activity && activity.length > 0 ? (
-            <div className="divide-y divide-border">
-              {activity.map((item, i) => (
-                <div key={i} data-testid={`activity-item-${i}`} className="py-3 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium">{item.description}</p>
-                    {item.clientName && <p className="text-xs text-muted-foreground">{item.clientName}</p>}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-xs capitalize">{item.type}</Badge>
-                    <span className="text-xs text-muted-foreground">
-                      {format(new Date(item.createdAt), "MMM d")}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground py-4 text-center">No recent activity</p>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }

@@ -6,7 +6,6 @@ import {
   Dumbbell, 
   Utensils, 
   CreditCard, 
-  LineChart, 
   Settings,
   LogOut
 } from "lucide-react";
@@ -18,7 +17,6 @@ const NAV_ITEMS = [
   { href: "/workout-plans", label: "Workouts", icon: Dumbbell },
   { href: "/nutrition", label: "Nutrition", icon: Utensils },
   { href: "/subscriptions", label: "Subscriptions", icon: CreditCard },
-  { href: "/analytics", label: "Analytics", icon: LineChart },
 ];
 
 export function Sidebar() {
