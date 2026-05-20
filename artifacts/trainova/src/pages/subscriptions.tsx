@@ -71,7 +71,7 @@ const paymentMap: Record<string, string> = {
 const planSchema = z.object({
   name: z.string().min(1, "Name required"),
   description: z.string().optional(),
-  durationMonths: z.coerce.number().min(1, "Duration required"),
+  durationMonths: z.coerce.number().min(1, "Must be at least 1 month"),
   price: z.coerce.number().min(0, "Price required"),
   currency: z.string().default("USD"),
 });
@@ -125,18 +125,11 @@ function PlanDialog({ existing, onSaved }: { existing?: CoachPlan | null; onSave
                 <FormControl><Input placeholder="What's included..." {...field} /></FormControl>
               </FormItem>
             )} />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <FormField control={form.control} name="durationMonths" render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-xs uppercase tracking-wider">Duration *</FormLabel>
-                  <Select onValueChange={v => field.onChange(parseInt(v))} value={String(field.value)}>
-                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
-                    <SelectContent>
-                      <SelectItem value="1">1 Month</SelectItem>
-                      <SelectItem value="3">3 Months</SelectItem>
-                      <SelectItem value="12">1 Year</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <FormLabel className="text-xs uppercase tracking-wider">Duration (months) *</FormLabel>
+                  <FormControl><Input type="number" min="1" placeholder="e.g. 3" {...field} /></FormControl>
                   <FormMessage />
                 </FormItem>
               )} />
@@ -147,8 +140,6 @@ function PlanDialog({ existing, onSaved }: { existing?: CoachPlan | null; onSave
                   <FormMessage />
                 </FormItem>
               )} />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
               <FormField control={form.control} name="currency" render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-xs uppercase tracking-wider">Currency</FormLabel>
@@ -162,12 +153,6 @@ function PlanDialog({ existing, onSaved }: { existing?: CoachPlan | null; onSave
                       <SelectItem value="AED">AED</SelectItem>
                     </SelectContent>
                   </Select>
-                </FormItem>
-              )} />
-              <FormField control={form.control} name="durationMonths" render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="text-xs uppercase tracking-wider">Custom Months</FormLabel>
-                  <FormControl><Input type="number" min="1" placeholder="e.g. 6" {...field} /></FormControl>
                 </FormItem>
               )} />
             </div>

@@ -16,7 +16,6 @@ import WorkoutPlans from "@/pages/workout-plans";
 import WorkoutPlanDetail from "@/pages/workout-plan-detail";
 import Nutrition from "@/pages/nutrition";
 import NutritionDetail from "@/pages/nutrition-detail";
-import Checkins from "@/pages/checkins";
 import Subscriptions from "@/pages/subscriptions";
 import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
@@ -41,7 +40,6 @@ function ProtectedRoutes() {
         <Route path="/workout-plans" component={WorkoutPlans} />
         <Route path="/nutrition/:id" component={NutritionDetail} />
         <Route path="/nutrition" component={Nutrition} />
-        <Route path="/checkins" component={Checkins} />
         <Route path="/subscriptions" component={Subscriptions} />
         <Route path="/settings" component={Settings} />
         <Route path="/" component={Dashboard} />

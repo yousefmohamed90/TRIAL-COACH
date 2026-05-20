@@ -1,39 +1,12 @@
-import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/lib/auth-context";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
-import { Sun, Moon, Monitor, User, Shield, Globe } from "lucide-react";
+import { Sun, Moon, Monitor, User } from "lucide-react";
 
 export default function Settings() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
-  const { toast } = useToast();
-
-  const [domain, setDomain] = useState("");
-  const [savingDomain, setSavingDomain] = useState(false);
-
-  useEffect(() => {
-    fetch("/api/auth/me", { credentials: "include" })
-      .then(r => r.json())
-      .then(u => { if (u?.customDomain) setDomain(u.customDomain); });
-  }, []);
-
-  async function saveDomain() {
-    setSavingDomain(true);
-    const res = await fetch("/api/settings/profile", {
-      method: "PATCH",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ customDomain: domain }),
-    });
-    setSavingDomain(false);
-    if (res.ok) toast({ title: "Domain saved" });
-    else toast({ title: "Failed to save domain", variant: "destructive" });
-  }
 
   return (
     <div className="p-6 space-y-6">
@@ -81,7 +54,7 @@ export default function Settings() {
           </CardHeader>
           <CardContent>
             <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">Theme</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               <button
                 onClick={() => setTheme("light")}
                 className={`flex flex-col items-center gap-2 p-3 border transition-colors ${theme === "light" ? "border-primary bg-primary/10" : "border-border hover:bg-muted"}`}
@@ -96,76 +69,6 @@ export default function Settings() {
                 <Moon className="h-4 w-4" />
                 <span className="text-xs">Dark</span>
               </button>
-              <button
-                onClick={() => setTheme("system")}
-                className={`flex flex-col items-center gap-2 p-3 border transition-colors ${theme === "system" ? "border-primary bg-primary/10" : "border-border hover:bg-muted"}`}
-              >
-                <Monitor className="h-4 w-4" />
-                <span className="text-xs">System</span>
-              </button>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Custom Domain */}
-        <Card className="md:col-span-2">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs uppercase tracking-wider font-medium text-muted-foreground flex items-center gap-2">
-              <Globe className="h-3.5 w-3.5" />Custom Domain
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Use your own domain for your public client signup page. Point a CNAME record to your Trainova URL.
-            </p>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-              <div className="md:col-span-2 space-y-2">
-                <p className="text-xs uppercase tracking-wider text-muted-foreground">Your Domain</p>
-                <Input
-                  placeholder="coaching.yourname.com"
-                  value={domain}
-                  onChange={e => setDomain(e.target.value)}
-                  className="h-9"
-                />
-              </div>
-              <Button size="sm" onClick={saveDomain} disabled={savingDomain} className="h-9">
-                {savingDomain ? "Saving..." : "Save Domain"}
-              </Button>
-            </div>
-            {domain && (
-              <div className="text-xs border border-border p-4 bg-muted/30 space-y-2">
-                <p className="font-semibold uppercase tracking-wider">DNS Setup Instructions</p>
-                <p className="text-muted-foreground">Add this CNAME record to your DNS provider (GoDaddy, Cloudflare, etc.):</p>
-                <div className="mt-2 grid grid-cols-3 gap-2 font-mono bg-background p-3 border border-border">
-                  <div><p className="text-muted-foreground text-xs mb-1">Type</p><p>CNAME</p></div>
-                  <div><p className="text-muted-foreground text-xs mb-1">Name</p><p>{domain.split(".")[0]}</p></div>
-                  <div className="overflow-hidden"><p className="text-muted-foreground text-xs mb-1">Value</p><p className="truncate">{window.location.hostname}</p></div>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Platform Info */}
-        <Card className="md:col-span-2">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-xs uppercase tracking-wider font-medium text-muted-foreground flex items-center gap-2">
-              <Shield className="h-3.5 w-3.5" />Platform
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { label: "Platform", value: "Trainova" },
-                { label: "Version", value: "1.0.0" },
-                { label: "Plan", value: "Professional" },
-                { label: "Status", value: "Active" },
-              ].map(item => (
-                <div key={item.label}>
-                  <p className="text-xs text-muted-foreground uppercase tracking-wider">{item.label}</p>
-                  <p className="font-medium mt-1">{item.value}</p>
-                </div>
-              ))}
             </div>
           </CardContent>
         </Card>
